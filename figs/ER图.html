@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1900px;height:1300px;background:#fff;font-family:"Microsoft YaHei","Segoe UI",sans-serif;position:relative;color:#14202b}
+  h1{font-size:30px;text-align:center;padding-top:18px}
+  .sub{text-align:center;font-size:14px;color:#6b7a8c;margin-top:6px}
+  #canvas{position:absolute;left:0;top:0;width:1900px;height:1300px}
+  .ent{position:absolute;border:1.6px solid #2f6fb3;border-radius:8px;background:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .ent .hd{background:#2f6fb3;color:#fff;font-size:15px;font-weight:700;padding:7px 10px;letter-spacing:.5px}
+  .ent .at{font-size:13px;padding:4px 10px;border-top:1px solid #e3ecf5;display:flex;justify-content:space-between;color:#20303f}
+  .ent .at:nth-child(even){background:#f6faff}
+  .k{font-size:11px;color:#c0392b;font-weight:700;margin-left:6px}
+  .k.uk{color:#1a7f5a}
+  .k.fk{color:#b9770e}
+  svg{position:absolute;left:0;top:0;width:1900px;height:1300px}
+  .lbl{position:absolute;font-size:12px;color:#c0392b;font-weight:700;background:#fff;padding:0 3px}
+  .legend{position:absolute;left:60px;top:1195px;font-size:13px;color:#39485a;line-height:1.9;border-left:4px solid #2f6fb3;background:#f2f7fc;padding:8px 14px}
+</style></head>
+<body>
+<h1>图 2　校园二手教材交易平台 · 实体-关系图（ER 图）</h1>
+<div class="sub">PK 主键　FK 外键　UK 唯一约束　　基数：1 : n / m : n（m:n 已通过中间表消解）</div>
+<div id="canvas">
+  <svg id="lines"></svg>
+  <div class="legend">
+    <b>主要联系：</b>用户 m:n 角色（sys_user_role）｜角色 m:n 权限（sys_role_permission）｜用户 1:n 教材（卖家）｜分类 1:n 教材｜
+    用户 1:n 订单（买家/卖家）｜订单 1:n 订单明细｜教材 1:1 订单明细（一本教材只能成交一次）｜订单 1:1 评价｜用户 1:n 评价（评价人）
+  </div>
+</div>
+<script>
+const ents = [
+ {id:'user', t:'sys_user 用户', x:60, y:150, w:310, a:[['user_id','PK'],['user_name','UK'],['password',''],['real_name',''],['student_no','UK'],['phone',''],['credit_score',''],['status','']]},
+ {id:'role', t:'sys_role 角色', x:500, y:150, w:280, a:[['role_id','PK'],['role_key','UK'],['role_name',''],['data_scope','']]},
+ {id:'perm', t:'sys_permission 权限', x:900, y:150, w:320, a:[['perm_id','PK'],['perm_code','UK'],['perm_name',''],['perm_type',''],['parent_id','']]},
+ {id:'ur', t:'sys_user_role', x:170, y:470, w:240, a:[['user_id','PK,FK'],['role_id','PK,FK']]},
+ {id:'rp', t:'sys_role_permission', x:640, y:470, w:260, a:[['role_id','PK,FK'],['perm_id','PK,FK']]},
+ {id:'cat', t:'biz_category 分类', x:60, y:700, w:280, a:[['category_id','PK'],['category_name','UK'],['parent_id','']]},
+ {id:'book', t:'biz_book 教材', x:420, y:700, w:300, a:[['book_id','PK'],['seller_id','FK'],['category_id','FK'],['title',''],['price',''],['condition_level',''],['status','']]},
+ {id:'order', t:'biz_order 订单', x:1000, y:700, w:300, a:[['order_id','PK'],['order_no','UK'],['buyer_id','FK'],['seller_id','FK'],['total_amount',''],['order_status','']]},
+ {id:'item', t:'biz_order_item 订单明细', x:760, y:1000, w:290, a:[['item_id','PK'],['order_id','FK'],['book_id','UK,FK'],['deal_price','']]},
+ {id:'rev', t:'biz_review 评价', x:1330, y:1000, w:290, a:[['review_id','PK'],['order_id','UK,FK'],['reviewer_id','FK'],['score','']]}
+];
+const H = e => 34 + e.a.length*27 + 6;
+const map = {};
+ents.forEach(e=>{
+  map[e.id]=e;
+  const d=document.createElement('div');
+  d.className='ent';
+  d.style.cssText=`left:${e.x}px;top:${e.y}px;width:${e.w}px`;
+  let h=`<div class="hd">${e.t}</div>`;
+  e.a.forEach(([n,k])=>{
+    const cls = k.includes('PK')?'k':(k.includes('UK')&&k.includes('FK')?'k uk':(k.includes('FK')?'k fk':(k.includes('UK')?'k uk':'')));
+    h+=`<div class="at"><span>${n}</span><span class="${cls}">${k}</span></div>`;
+  });
+  d.innerHTML=h;
+  document.getElementById('canvas').appendChild(d);
+  e.h=H(e);
+});
+
+const svg=document.getElementById('lines');
+const path=(pts,color,dash)=>{
+  const p=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  p.setAttribute('points',pts.map(q=>q.join(',')).join(' '));
+  p.setAttribute('fill','none');
+  p.setAttribute('stroke',color||'#5b7793');
+  p.setAttribute('stroke-width','2');
+  if(dash)p.setAttribute('stroke-dasharray','6 5');
+  svg.appendChild(p);
+};
+const label=(x,y,t,c)=>{
+  const d=document.createElement('div');
+  d.className='lbl'; d.style.left=x+'px'; d.style.top=y+'px'; d.textContent=t;
+  if(c) d.style.color=c;
+  document.getElementById('canvas').appendChild(d);
+};
+// 1 用户 1:n 用户-角色
+path([[150,402],[150,518],[170,518]]); label(126,408,'1'); label(120,516,'n');
+// 2 角色 1:n 用户-角色
+path([[560,298],[560,518],[400,518]]); label(534,304,'1'); label(408,520,'n');
+// 3 角色 1:n 角色-权限
+path([[660,298],[660,470]]); label(636,304,'1'); label(636,436,'n');
+// 4 权限 1:n 角色-权限
+path([[980,324],[980,518],[900,518]]); label(954,330,'1'); label(914,520,'n');
+// 5 分类 1:n 教材
+path([[340,760],[420,760]]); label(344,736,'1'); label(392,736,'n');
+// 6 用户 1:n 教材（卖家）
+path([[280,402],[280,660],[500,660],[500,700]]); label(244,408,'1'); label(506,636,'n');
+// 7 教材 1:1 订单明细
+path([[500,926],[500,960],[860,960],[860,1000]]); label(470,930,'1'); label(866,968,'1');
+// 8 订单 1:n 订单明细
+path([[1180,900],[1180,1074],[1030,1074]]); label(1150,906,'1'); label(1038,1082,'n');
+// 9 订单 1:1 评价
+path([[1300,860],[1318,860],[1318,1000],[1330,1000]]); label(1305,838,'1'); label(1286,952,'1');
+// 10 用户 1:n 评价（评价人）
+path([[200,402],[200,620],[1500,620],[1500,1000]],'#8e9aa8',true); label(1230,596,'n（评价人）'); label(1506,962,'1');
+</script>
+</body></html>
+
+

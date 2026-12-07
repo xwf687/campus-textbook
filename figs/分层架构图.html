@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { width:1500px; height:905px; background:#fff; font-family:"Microsoft YaHei","Segoe UI",sans-serif; color:#1b2733; padding:28px 34px; }
+  h1 { font-size:30px; text-align:center; letter-spacing:1px; }
+  .sub { text-align:center; font-size:14px; color:#6b7a8c; margin-top:6px; }
+  .layer { border:2px solid #2f6fb3; border-radius:10px; margin-top:14px; padding:10px 14px 14px; position:relative; background:#f7fbff; }
+  .layer .tag { position:absolute; left:-1px; top:-1px; background:#2f6fb3; color:#fff; font-size:15px; font-weight:700; padding:4px 12px; border-radius:8px 0 8px 0; }
+  .layer .role { font-size:13px; color:#4a5a6b; margin:2px 0 8px 0; padding-left:150px; }
+  .row { display:flex; gap:12px; }
+  .box { flex:1; background:#fff; border:1.5px solid #7fa9d2; border-radius:8px; padding:8px 8px; text-align:center; font-size:14px; line-height:1.4; }
+  .box b { display:block; font-size:15px; color:#12395f; }
+  .box span { font-size:12px; color:#66798c; }
+  .arrow { text-align:center; font-size:13px; color:#c0392b; margin:4px 0; font-weight:700; }
+  .side { position:absolute; right:-2px; top:50%; }
+  .note { margin-top:14px; border-left:4px solid #2f6fb3; background:#f2f7fc; padding:10px 14px; font-size:14px; line-height:1.7; }
+</style></head>
+<body>
+<h1>图 1　校园二手教材交易平台 · 分层架构落地图</h1>
+<div class="sub">选定风格：分层架构为主（前后端分离 B/S），辅以应用内轻量事件；层间单向依赖，上层可调用下层，下层不得反向调用上层</div>
+
+<div class="layer">
+  <div class="tag">① 表现层</div>
+  <div class="role">职责：页面渲染与交互、表单校验、调用接口；不写业务规则</div>
+  <div class="row">
+    <div class="box"><b>学生买家端</b><span>教材检索 / 下单 / 评价</span></div>
+    <div class="box"><b>卖家发布端</b><span>教材发布 / 上下架 / 订单处理</span></div>
+    <div class="box"><b>平台管理后台</b><span>用户角色 / 教材审核 / 分类维护</span></div>
+  </div>
+</div>
+<div class="arrow">↓ HTTP / JSON（RESTful API，仅此处允许跨层通信）</div>
+
+<div class="layer">
+  <div class="tag">② 接口层</div>
+  <div class="role">职责：参数校验、身份认证、权限判定、统一响应与异常处理，不含业务规则</div>
+  <div class="row">
+    <div class="box"><b>RESTful 控制器</b><span>UserController / BookController / OrderController</span></div>
+    <div class="box"><b>JWT 鉴权拦截器</b><span>登录态解析 + @RequiresPermission 校验</span></div>
+    <div class="box"><b>全局异常与统一返回</b><span>统一 Result 结构、错误码</span></div>
+  </div>
+</div>
+<div class="arrow">↓ 调用服务接口（面向接口，不直接访问数据库）</div>
+
+<div class="layer">
+  <div class="tag">③ 业务服务层</div>
+  <div class="role">职责：业务规则与事务边界，是系统中唯一可以组合多个数据访问对象的地方</div>
+  <div class="row">
+    <div class="box"><b>用户与权限服务</b><span>注册登录、角色授权、信用分</span></div>
+    <div class="box"><b>教材发布服务</b><span>发布、分类检索、审核状态流转</span></div>
+    <div class="box"><b>订单交易服务</b><span>下单、状态流转、面交确认</span></div>
+    <div class="box"><b>事件中心</b><span>发布/订阅：下单成功→通知、成交→教材置已售</span></div>
+  </div>
+</div>
+<div class="arrow">↓ 调用数据访问接口（Mapper）</div>
+
+<div class="layer">
+  <div class="tag">④ 数据访问层</div>
+  <div class="role">职责：SQL 映射、对象与关系表转换、事务管理的技术实现</div>
+  <div class="row">
+    <div class="box"><b>MyBatis Mapper</b><span>user / role / book / order / review 五组 Mapper</span></div>
+    <div class="box"><b>事务与连接管理</b><span>@Transactional，下单与扣减教材状态同事务</span></div>
+  </div>
+</div>
+<div class="arrow">↓ JDBC</div>
+
+<div class="layer">
+  <div class="tag">⑤ 基础设施层</div>
+  <div class="role">职责：提供持久化与文件存储能力，被数据访问层使用</div>
+  <div class="row">
+    <div class="box"><b>MySQL 8.4</b><span>campus_textbook 库，10 张表</span></div>
+    <div class="box"><b>图片文件存储</b><span>教材封面，仅存 URL</span></div>
+    <div class="box"><b>本地缓存</b><span>分类树、权限码，进程内缓存</span></div>
+  </div>
+</div>
+
+<div class="note"><b>单向依赖说明：</b>①→②→③→④→⑤ 逐层向下调用，下层通过接口向上暴露能力但不反向依赖上层；表现层只能访问接口层，服务层不得出现 HTTP 对象，数据访问层不得包含业务判断。这也是"关注点分离"在本系统中的具体落地方式。</div>
+</body></html>
