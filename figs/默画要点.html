@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{width:1500px;height:1000px;background:#fbfaf6;font-family:"KaiTi","楷体","STKaiti",serif;color:#1f2933;
+       background-image:linear-gradient(#eae7dd 1px,transparent 1px),linear-gradient(90deg,#eae7dd 1px,transparent 1px);
+       background-size:100% 34px,34px 100%;padding:24px 26px}
+  h1{font-size:27px;text-align:center;letter-spacing:2px;font-weight:400}
+  .hint{text-align:center;font-size:15px;color:#7a8b99;margin-top:2px;font-family:"Microsoft YaHei"}
+  .wrap{display:flex;gap:24px;margin-top:14px}
+  .panel{border:2px solid #8c8c8c;border-radius:6px;padding:12px 14px 14px;position:relative;background:rgba(255,255,255,.55)}
+  .p1{width:610px}
+  .p2{flex:1}
+  .pt{position:absolute;top:-16px;left:16px;background:#fbfaf6;padding:0 8px;font-size:19px}
+  .L{border:2px solid #5a5a5a;border-radius:4px;padding:6px 10px;margin:8px 0;font-size:17px;line-height:1.5}
+  .L b{font-size:18px}
+  .ar{text-align:center;font-size:15px;color:#444}
+  .sm{font-size:15px;color:#3d4b57}
+  .er{position:relative;height:640px;width:600px;margin:6px auto 0}
+  .ent{position:absolute;border:2px solid #5a5a5a;border-radius:4px;background:#fffef9;padding:3px 7px;font-size:15px;line-height:1.35}
+  .ent i{display:block;font-style:normal;font-size:13px;color:#4a5a68}
+  svg{position:absolute;left:0;top:0;width:600px;height:640px}
+  .num{position:absolute;font-size:13px;color:#c0392b;background:#fffef9;padding:0 2px}
+  .leg{margin-top:6px;font-size:14px;color:#33424f;font-family:"Microsoft YaHei";line-height:1.75;border-top:1px dashed #b9b2a4;padding-top:8px}
+</style></head>
+<body>
+<h1>默画要点：分层架构 ＋ 实体关系草图</h1>
+<div class="hint">凭记忆先画框和连线，再补字段名；画完与正式稿对照，找出自己漏掉的那一处</div>
+
+<div class="wrap">
+  <div class="panel p1">
+    <div class="pt">一、架构草图（五层，箭头＝单向依赖）</div>
+    <div class="L"><b>① 表现层</b><br><span class="sm">买家端 · 卖家发布端 · 管理后台（只渲染、调接口）</span></div>
+    <div class="ar">↓ 接口调用</div>
+    <div class="L"><b>② 接口层</b><br><span class="sm">控制器 · 登录令牌鉴权 · 统一异常返回（不含业务规则）</span></div>
+    <div class="ar">↓ 调服务接口</div>
+    <div class="L"><b>③ 业务服务层</b><br><span class="sm">用户权限 · 教材发布 · 订单交易 · 事件中心（事务只在这层）</span></div>
+    <div class="ar">↓ 数据访问接口</div>
+    <div class="L"><b>④ 数据访问层</b><br><span class="sm">数据访问映射 · 事务与连接管理</span></div>
+    <div class="ar">↓ 数据库连接</div>
+    <div class="L"><b>⑤ 基础设施层</b><br><span class="sm">数据库（教材平台库，10 张表）· 封面图片存储</span></div>
+  </div>
+
+  <div class="panel p2">
+    <div class="pt">二、实体关系草图（10 个实体）</div>
+    <div class="er">
+      <svg>
+        <polyline points="100,76 100,130" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="440,76 440,120" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="440,186 440,230" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="100,304 100,350" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="100,442 100,500" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="380,426 280,426 280,546 220,546" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+        <polyline points="440,478 440,560" fill="none" stroke="#4a4a4a" stroke-width="2"/>
+      </svg>
+
+      <div class="ent" style="left:10px;top:10px;width:180px">用户表<i>用户ID 主键</i><i>账号 唯一</i></div>
+      <div class="ent" style="left:10px;top:130px;width:180px">用户-角色表<i>用户ID 主键+外键</i><i>角色ID 主键+外键</i></div>
+      <div class="ent" style="left:10px;top:250px;width:180px">教材分类表<i>分类ID 主键</i></div>
+      <div class="ent" style="left:10px;top:350px;width:180px">教材表<i>教材ID 主键</i><i>卖家ID 外键</i><i>分类ID 外键</i></div>
+      <div class="ent" style="left:10px;top:500px;width:180px">订单明细表<i>明细ID 主键</i><i>订单ID 外键</i><i>教材ID 唯一+外键</i></div>
+
+      <div class="ent" style="left:380px;top:10px;width:180px">角色表<i>角色ID 主键</i><i>角色标识 唯一</i></div>
+      <div class="ent" style="left:380px;top:120px;width:180px">角色-权限表<i>角色ID 主键+外键</i><i>权限ID 主键+外键</i></div>
+      <div class="ent" style="left:380px;top:230px;width:180px">权限表<i>权限ID 主键</i><i>权限标识 唯一</i></div>
+      <div class="ent" style="left:380px;top:390px;width:180px">订单表<i>订单ID 主键</i><i>订单号 唯一</i><i>买家ID 外键</i></div>
+      <div class="ent" style="left:380px;top:560px;width:180px">评价表<i>评价ID 主键</i><i>订单ID 唯一+外键</i></div>
+
+      <div class="num" style="left:78px;top:80px">1</div>
+      <div class="num" style="left:78px;top:110px">n</div>
+      <div class="num" style="left:418px;top:80px">1</div>
+      <div class="num" style="left:418px;top:100px">n</div>
+      <div class="num" style="left:418px;top:190px">1</div>
+      <div class="num" style="left:418px;top:210px">n</div>
+      <div class="num" style="left:78px;top:308px">1</div>
+      <div class="num" style="left:78px;top:330px">n</div>
+      <div class="num" style="left:78px;top:446px">1</div>
+      <div class="num" style="left:78px;top:480px">1</div>
+      <div class="num" style="left:300px;top:402px">1</div>
+      <div class="num" style="left:186px;top:522px">n</div>
+      <div class="num" style="left:418px;top:482px">1</div>
+      <div class="num" style="left:418px;top:536px">1</div>
+    </div>
+    <div class="leg">
+      <b>连线要标的基数：</b><br>
+      多对多 —— 用户↔角色（用户-角色表）、角色↔权限（角色-权限表），两张中间表消解<br>
+      一对多 —— 分类→教材、用户→教材（卖家）、订单→明细、用户→订单（买家/卖家）、用户→评价<br>
+      一对一 —— 教材↔明细（教材ID 唯一，一本书只能成交一次）、订单↔评价（订单ID 唯一，一单只评一次）
+    </div>
+  </div>
+</div>
+</body></html>
